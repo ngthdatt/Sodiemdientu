@@ -24,6 +24,7 @@
   <!-- ExcelJS để xuất file Excel có định dạng chuẩn sư phạm -->
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 
+
   <script>
     tailwind.config = {
       theme: {
@@ -336,6 +337,10 @@
             <button onclick="openClassModal()" class="px-3.5 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-900 text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
               Thêm lớp mới
+            </button>
+            <button onclick="openMultiImportModal()" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5 border border-sky-300/30">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+              Nhập Excel nhiều lớp
             </button>
             <button onclick="exportAllClassesExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5 border border-emerald-300/30">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
@@ -845,6 +850,84 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL 7: NHẬP EXCEL NHIỀU SHEET (NHIỀU LỚP) ==================== -->
+  <div id="modal-import-multi" class="modal-backdrop fixed inset-0 z-50 hidden bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-4xl w-full overflow-hidden animate-fade-in max-h-[90vh] flex flex-col">
+      <div class="bg-gradient-to-r from-navy-900 to-sky-700 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-sky-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <h3 class="text-base font-bold">Nhập file Excel nhiều lớp (mỗi sheet là 1 lớp)</h3>
+        </div>
+        <button onclick="closeModal('modal-import-multi')" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto flex-1">
+        <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 space-y-2">
+          <div class="text-xs font-bold text-navy-900">Chế độ xử lý khi trùng tên lớp:</div>
+          <div class="flex flex-col sm:flex-row gap-3 text-xs">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="multi-import-mode" value="merge" checked class="text-navy-600" />
+              <span><strong>Gộp &amp; cập nhật điểm</strong> (trùng tên HS thì cập nhật TX/GK/CK, chưa có lớp thì tự tạo mới)</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="multi-import-mode" value="replace" class="text-navy-600" />
+              <span><strong>Thay thế danh sách</strong> lớp trùng tên</span>
+            </label>
+          </div>
+          <p class="text-[11px] text-slate-600">
+            Hệ thống tự đọc <strong>tất cả sheet</strong> trong file, nhận dạng tên lớp (từ tên sheet như <em>Lop 10A1</em>, <em>11B2</em>, hoặc dòng <em>Lớp: ...</em> trong bảng) và <strong>tự xếp vào đúng Khối 10 / 11 / 12</strong>. Bạn có thể chỉnh lại tên lớp hoặc khối trước khi bấm xác nhận.
+          </p>
+        </div>
+
+        <!-- Drop zone -->
+        <div id="multi-drop-zone" class="border-2 border-dashed border-slate-300 hover:border-sky-500 rounded-xl p-6 text-center cursor-pointer transition bg-slate-50" onclick="document.getElementById('multi-import-file-input').click()">
+          <input type="file" id="multi-import-file-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleMultiImportFile(event.target.files[0])" />
+          <svg class="w-10 h-10 text-sky-600 mx-auto mb-2" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <p class="text-sm font-semibold text-slate-700">Kéo thả file Excel nhiều sheet vào đây hoặc bấm để chọn</p>
+          <p class="text-xs text-slate-500 mt-1">Hỗ trợ: .xlsx, .xls, .csv (tương thích cả file xuất từ chính web này hoặc VNEDU/SMAS)</p>
+        </div>
+
+        <!-- Preview table -->
+        <div id="multi-import-preview-section" class="hidden space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="multi-import-summary" class="text-xs font-bold text-emerald-700"></span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="toggleAllMultiImportSheets(true)" class="px-2.5 py-1 rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-[11px] font-semibold">Chọn tất cả</button>
+              <button type="button" onclick="toggleAllMultiImportSheets(false)" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-semibold">Bỏ chọn</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-72">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-100 text-slate-700 font-bold sticky top-0 z-10">
+                <tr>
+                  <th class="px-2.5 py-2 border-b text-center w-10">Nhập</th>
+                  <th class="px-2.5 py-2 border-b">Tên sheet</th>
+                  <th class="px-2.5 py-2 border-b w-32">Tên lớp</th>
+                  <th class="px-2.5 py-2 border-b w-28">Khối</th>
+                  <th class="px-2.5 py-2 border-b text-center w-16">Số HS</th>
+                  <th class="px-2.5 py-2 border-b">Trạng thái</th>
+                  <th class="px-2.5 py-2 border-b">Cột đã ánh xạ</th>
+                </tr>
+              </thead>
+              <tbody id="multi-import-preview-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+            </table>
+          </div>
+          <div id="multi-import-skipped" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <span id="multi-import-selected-count" class="text-xs font-bold text-slate-600">Đã chọn: 0 lớp</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeModal('modal-import-multi')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-200">Đóng</button>
+          <button type="button" id="btn-confirm-multi-import" onclick="confirmMultiImportData()" disabled class="px-4 py-2 rounded-xl text-sm font-bold bg-sky-600 hover:bg-sky-700 disabled:opacity-40 disabled:cursor-not-allowed text-white shadow-sm">Xác nhận nhập các lớp</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== JAVASCRIPT LOGIC ==================== -->
   <script>
     /*************************************************************************
@@ -1015,8 +1098,10 @@
         };
       });
 
+      const updatedAt = typeof raw.updatedAt === 'string' ? raw.updatedAt : (raw.updatedAt ? new Date(raw.updatedAt).toISOString() : '');
       return {
         hasReset,
+        updatedAt,
         settings: {
           schoolName: typeof s.schoolName === 'string' ? s.schoolName : def.settings.schoolName,
           teacherName: typeof s.teacherName === 'string' ? s.teacherName : def.settings.teacherName,
@@ -1049,6 +1134,7 @@
 
     function saveData() {
       try {
+        appData.updatedAt = new Date().toISOString();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
         updateAutosaveIndicator();
       } catch (err) {
@@ -3633,6 +3719,314 @@
     }
 
     /*************************************************************************
+     * 12A. NHẬP EXCEL NHIỀU SHEET (TỰ ĐỘNG BỐ TRÍ VÀO LỚP & KHỐI 10/11/12)
+     *************************************************************************/
+    let pendingMultiImportSheets = [];
+
+    function normalizeClassNameKey(name) {
+      return String(name || '')
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .toLowerCase()
+        .replace(/^(lop|class)\s*/i, '')
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function detectClassInfoFromSheet(sheetName, matrix) {
+      let rawName = String(sheetName || '').trim();
+      let cleanName = rawName.replace(/^(lớp|lop|class|ds|danh\s*sach|bang\s*diem)\s*[:._-]?\s*/i, '').trim();
+
+      const extractClassToken = (text) => {
+        if (!text) return '';
+        // Ưu tiên mẫu lớp THPT: 10A1, 11B2, 12C10, 10 A1, 10TN1, 12XH2...
+        const m = String(text).match(/(?:^|[^0-9])(1[0-2])\s*([A-Za-z][A-Za-z0-9]{0,5})(?:[^A-Za-z0-9]|$)/);
+        if (m) return `${m[1]}${m[2].toUpperCase()}`;
+        return '';
+      };
+
+      let className = extractClassToken(cleanName);
+      if (!className && matrix && matrix.length) {
+        // Quét 12 dòng đầu trong sheet để tìm "Lớp: 10A1"
+        for (let r = 0; r < Math.min(12, matrix.length); r++) {
+          const line = (matrix[r] || []).join(' ');
+          const mLabel = line.match(/l[ớo]p\s*[:：-]?\s*(1[0-2]\s*[A-Za-z0-9]{1,6})/i);
+          if (mLabel) {
+            className = mLabel[1].replace(/\s+/g, '').toUpperCase();
+            break;
+          }
+          const mTok = extractClassToken(line);
+          if (mTok && /l[ớo]p/i.test(line)) {
+            className = mTok;
+            break;
+          }
+        }
+      }
+
+      if (!className) {
+        className = cleanName || rawName || '10A1';
+      }
+
+      const gradeMatch = String(className).match(/^(10|11|12)/);
+      const grade = gradeMatch ? gradeMatch[1] : '10';
+      return { className, grade };
+    }
+
+    function openMultiImportModal() {
+      pendingMultiImportSheets = [];
+      const fileInput = document.getElementById('multi-import-file-input');
+      if (fileInput) fileInput.value = '';
+      document.getElementById('multi-import-preview-section').classList.add('hidden');
+      document.getElementById('btn-confirm-multi-import').disabled = true;
+      document.getElementById('multi-import-selected-count').textContent = 'Đã chọn: 0 lớp';
+      openModal('modal-import-multi');
+    }
+
+    async function handleMultiImportFile(file) {
+      if (!file) return;
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (!['xlsx', 'xls', 'csv'].includes(ext)) {
+        showToast('Vui lòng chọn file Excel (.xlsx, .xls) hoặc .csv.', 'warning');
+        return;
+      }
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const wb = XLSX.read(buffer, { type: 'array' });
+        const detected = [];
+        const skipped = [];
+
+        for (const sheetName of wb.SheetNames) {
+          const ws = wb.Sheets[sheetName];
+          const matrix = sheetToMatrix(ws);
+          const parsed = parseGradeMatrix(matrix);
+          if (!parsed.students.length) {
+            skipped.push(sheetName);
+            continue;
+          }
+          const info = detectClassInfoFromSheet(sheetName, matrix);
+          detected.push({
+            id: generateId('ms'),
+            sheetName,
+            className: info.className,
+            grade: info.grade,
+            enabled: true,
+            students: parsed.students,
+            detectedLabels: parsed.detectedLabels,
+          });
+        }
+
+        if (!detected.length) {
+          showToast('Không tìm thấy sheet nào có danh sách học sinh hợp lệ.', 'warning');
+          document.getElementById('multi-import-preview-section').classList.add('hidden');
+          document.getElementById('btn-confirm-multi-import').disabled = true;
+          return;
+        }
+
+        pendingMultiImportSheets = detected;
+        renderMultiImportPreview(file.name, skipped);
+      } catch (err) {
+        console.error('Lỗi đọc file Excel nhiều sheet:', err);
+        showToast('Không thể đọc file Excel. Vui lòng kiểm tra lại định dạng.', 'error');
+      }
+    }
+
+    function findExistingClassByName(className) {
+      const targetKey = normalizeClassNameKey(className);
+      if (!targetKey || !appData || !Array.isArray(appData.classes)) return null;
+      return appData.classes.find((c) => normalizeClassNameKey(c.name) === targetKey) || null;
+    }
+
+    function renderMultiImportPreview(fileName, skippedNames = []) {
+      document.getElementById('multi-import-preview-section').classList.remove('hidden');
+      const totalStudents = pendingMultiImportSheets.reduce((s, sh) => s + sh.students.length, 0);
+      document.getElementById('multi-import-summary').textContent =
+        `✓ Đã nhận dạng ${pendingMultiImportSheets.length} lớp (${totalStudents} học sinh) từ "${fileName}"`;
+
+      const tbody = document.getElementById('multi-import-preview-tbody');
+      tbody.innerHTML = pendingMultiImportSheets
+        .map((sh, idx) => {
+          const existing = findExistingClassByName(sh.className);
+          const statusHtml = existing
+            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-800 font-semibold whitespace-nowrap">Cập nhật lớp ${escapeHtml(existing.name)}</span>`
+            : `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold whitespace-nowrap">Tạo lớp mới</span>`;
+          const labelsHtml = (sh.detectedLabels || [])
+            .map((lbl) => `<span class="inline-block px-1.5 py-0.5 mr-1 mb-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">${escapeHtml(lbl)}</span>`)
+            .join('');
+
+          return `
+            <tr class="${sh.enabled ? '' : 'opacity-50 bg-slate-50'}">
+              <td class="px-2.5 py-2 text-center">
+                <input type="checkbox" ${sh.enabled ? 'checked' : ''} onchange="updateMultiImportRow(${idx}, 'enabled', this.checked)" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500" />
+              </td>
+              <td class="px-2.5 py-2 font-medium text-slate-700">${escapeHtml(sh.sheetName)}</td>
+              <td class="px-2.5 py-2">
+                <input type="text" value="${escapeHtml(sh.className)}" oninput="updateMultiImportRow(${idx}, 'className', this.value)" class="w-full px-2 py-1 text-xs font-bold border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              </td>
+              <td class="px-2.5 py-2">
+                <select onchange="updateMultiImportRow(${idx}, 'grade', this.value)" class="w-full px-2 py-1 text-xs font-semibold border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                  <option value="10" ${sh.grade === '10' ? 'selected' : ''}>Khối 10</option>
+                  <option value="11" ${sh.grade === '11' ? 'selected' : ''}>Khối 11</option>
+                  <option value="12" ${sh.grade === '12' ? 'selected' : ''}>Khối 12</option>
+                </select>
+              </td>
+              <td class="px-2.5 py-2 text-center font-bold text-slate-800">${sh.students.length}</td>
+              <td class="px-2.5 py-2 multi-status-cell" data-idx="${idx}">${statusHtml}</td>
+              <td class="px-2.5 py-2">${labelsHtml}</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      const skippedEl = document.getElementById('multi-import-skipped');
+      if (skippedNames && skippedNames.length) {
+        skippedEl.classList.remove('hidden');
+        skippedEl.textContent = `Đã bỏ qua ${skippedNames.length} sheet không phải bảng điểm: ${skippedNames.join(', ')}.`;
+      } else {
+        skippedEl.classList.add('hidden');
+      }
+
+      updateMultiImportCounter();
+    }
+
+    function updateMultiImportRow(idx, field, value) {
+      const sh = pendingMultiImportSheets[idx];
+      if (!sh) return;
+      sh[field] = value;
+
+      if (field === 'className') {
+        const cleaned = String(value || '').trim();
+        const existing = findExistingClassByName(cleaned);
+        const statusCell = document.querySelector(`.multi-status-cell[data-idx="${idx}"]`);
+        if (statusCell) {
+          statusCell.innerHTML = existing
+            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-800 font-semibold whitespace-nowrap">Cập nhật lớp ${escapeHtml(existing.name)}</span>`
+            : `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold whitespace-nowrap">Tạo lớp mới</span>`;
+        }
+      }
+      if (field === 'enabled') {
+        updateMultiImportCounter();
+      }
+    }
+
+    function toggleAllMultiImportSheets(checked) {
+      pendingMultiImportSheets.forEach((sh) => {
+        sh.enabled = checked;
+      });
+      renderMultiImportPreview(
+        document.getElementById('multi-import-file-input')?.files?.[0]?.name || 'Excel',
+        []
+      );
+    }
+
+    function updateMultiImportCounter() {
+      const count = pendingMultiImportSheets.filter((s) => s.enabled).length;
+      document.getElementById('multi-import-selected-count').textContent = `Đã chọn: ${count} lớp`;
+      document.getElementById('btn-confirm-multi-import').disabled = count === 0;
+    }
+
+    function confirmMultiImportData() {
+      const selected = pendingMultiImportSheets.filter((s) => s.enabled && String(s.className || '').trim());
+      if (!selected.length) {
+        showToast('Vui lòng chọn ít nhất 1 lớp có tên hợp lệ.', 'warning');
+        return;
+      }
+
+      const mode = document.querySelector('input[name="multi-import-mode"]:checked')?.value || 'merge';
+      const colorByGrade = { '10': '#1e40af', '11': '#0f766e', '12': '#b45309' };
+      let createdClasses = 0;
+      let updatedClasses = 0;
+      let totalStudents = 0;
+
+      selected.forEach((sh) => {
+        const className = String(sh.className).trim();
+        const grade = ['10', '11', '12'].includes(String(sh.grade)) ? String(sh.grade) : '10';
+        let cls = findExistingClassByName(className);
+
+        if (!cls) {
+          cls = {
+            id: generateId('cls'),
+            grade,
+            name: className,
+            color: colorByGrade[grade] || '#1e40af',
+            students: sh.students.map((imp) => ({
+              id: generateId('st'),
+              name: imp.name,
+              tx1: createTxObj(imp.tx1, imp.tx1 !== ''),
+              tx2: createTxObj(imp.tx2, imp.tx2 !== ''),
+              tx3: createTxObj(imp.tx3, imp.tx3 !== ''),
+              tx4: createTxObj(imp.tx4, imp.tx4 !== ''),
+              gki: imp.gki || '',
+              cki: imp.cki || '',
+            })),
+          };
+          appData.classes.push(cls);
+          createdClasses++;
+          totalStudents += cls.students.length;
+        } else {
+          cls.grade = grade;
+          if (mode === 'replace') {
+            cls.students = sh.students.map((imp) => ({
+              id: generateId('st'),
+              name: imp.name,
+              tx1: createTxObj(imp.tx1, imp.tx1 !== ''),
+              tx2: createTxObj(imp.tx2, imp.tx2 !== ''),
+              tx3: createTxObj(imp.tx3, imp.tx3 !== ''),
+              tx4: createTxObj(imp.tx4, imp.tx4 !== ''),
+              gki: imp.gki || '',
+              cki: imp.cki || '',
+            }));
+          } else {
+            const byName = new Map();
+            cls.students.forEach((st) => byName.set(normalizeNameKey(st.name), st));
+            sh.students.forEach((imp) => {
+              const key = normalizeNameKey(imp.name);
+              const existingSt = byName.get(key);
+              if (existingSt) {
+                ['tx1', 'tx2', 'tx3', 'tx4'].forEach((txKey) => {
+                  if (imp[txKey] !== '') {
+                    const tx = ensureTxObj(existingSt[txKey]);
+                    tx.final = imp[txKey];
+                    tx.importedFinal = true;
+                    tx.baseDirty = false;
+                    tx.plusDirty = false;
+                    existingSt[txKey] = tx;
+                  }
+                });
+                if (imp.gki !== '') existingSt.gki = imp.gki;
+                if (imp.cki !== '') existingSt.cki = imp.cki;
+              } else {
+                const newSt = {
+                  id: generateId('st'),
+                  name: imp.name,
+                  tx1: createTxObj(imp.tx1, imp.tx1 !== ''),
+                  tx2: createTxObj(imp.tx2, imp.tx2 !== ''),
+                  tx3: createTxObj(imp.tx3, imp.tx3 !== ''),
+                  tx4: createTxObj(imp.tx4, imp.tx4 !== ''),
+                  gki: imp.gki || '',
+                  cki: imp.cki || '',
+                };
+                cls.students.push(newSt);
+                byName.set(key, newSt);
+              }
+            });
+          }
+          updatedClasses++;
+          totalStudents += sh.students.length;
+        }
+      });
+
+      saveData();
+      closeModal('modal-import-multi');
+      renderDashboard();
+      const parts = [];
+      if (createdClasses > 0) parts.push(`tạo mới ${createdClasses} lớp`);
+      if (updatedClasses > 0) parts.push(`cập nhật ${updatedClasses} lớp`);
+      showToast(`Đã ${parts.join(', ')} (${totalStudents} lượt HS) vào đúng khối!`, 'success');
+    }
+
+    /*************************************************************************
      * 12. KHỞI TẠO ỨNG DỤNG & SỰ KIỆN TOÀN CỤC
      *************************************************************************/
     function initApp() {
@@ -3656,6 +4050,27 @@
           closeAllDropdowns();
         }
       });
+
+      // Kéo thả file vào drop-zone của Modal Nhập Excel nhiều lớp
+      const multiDropZone = document.getElementById('multi-drop-zone');
+      if (multiDropZone) {
+        ['dragenter', 'dragover'].forEach((evt) => {
+          multiDropZone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            multiDropZone.classList.add('border-sky-600', 'bg-sky-50');
+          });
+        });
+        ['dragleave', 'drop'].forEach((evt) => {
+          multiDropZone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            multiDropZone.classList.remove('border-sky-600', 'bg-sky-50');
+          });
+        });
+        multiDropZone.addEventListener('drop', (e) => {
+          const file = e.dataTransfer?.files?.[0];
+          if (file) handleMultiImportFile(file);
+        });
+      }
 
       // Kéo thả file vào drop-zone trong Modal Import
       const dropZone = document.getElementById('drop-zone');
